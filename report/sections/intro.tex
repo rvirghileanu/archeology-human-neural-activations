@@ -1,0 +1,31 @@
+% OWNER: Maria (each member adds own bullets)
+% Edit only your own section files to avoid merge conflicts.
+
+\section{Introduction}
+\label{section:intro}
+\owner{Maria; each member adds own bullets}
+
+\paragraph{The problem.}
+\citet{schrimpf2021neural} showed that the internal representations of transformer language models predict fMRI and ECoG responses in the human language network, and that models which are better at predicting the next word also predict the brain better. Their metric, the brain score, fits a linear regression from model activations to every voxel, computes a cross-validated Pearson correlation per voxel, takes the median over voxels and participants, and normalises it by a noise ceiling. The median discards two kinds of information that the pipeline already computes: \emph{where} in the language network a model predicts well, and \emph{what} content each voxel responds to, which is encoded in the regression weights. A high score is therefore compatible with very different explanations, including trivial ones: \citet{feghhi2024what} show that, with shuffled train/test splits, a feature encoding only temporal position outperforms LLMs, and that much of the score is explained by sentence length, sentence position and static word embeddings.
+
+\paragraph{Our approach in short.}
+We keep the datasets and the regression pipeline of \citet{schrimpf2021neural} and change what we ask of the results: we keep the per-voxel correlations instead of their median, read the learned weights to find which semantic content each voxel prefers, and compare GPT-2 against control features to measure what context adds. For this preliminary report we implement the foundation: data loading and exploratory analysis, five feature sets, two regressors and two evaluation methods.
+
+\paragraph{Why this project.}
+\todo{Maria: a short, honest paragraph on why the team chose this topic.}
+
+\paragraph{Previous work.}
+\citet{mitchell2008predicting} were the first to predict fMRI activity for individual words from semantic features extracted from text. \citet{huth2016natural} fitted regularised voxel-wise encoding models on more than two hours of narrative stories per participant and built a semantic atlas showing that most areas of the semantic system represent specific semantic domains. \citet{pereira2018toward} collected the sentence-reading dataset we use and showed that the meaning of new sentences can be decoded from brain activity. \citet{schrimpf2021neural} compared dozens of language models on the same benchmarks and linked brain predictivity to next-word prediction; \citet{caucheteux2022brains} reached a similar conclusion with other data. \citet{kauf2024lexical} manipulated the Pereira2018 sentences and found that lexical-semantic content, not syntactic structure, drives the model--brain similarity; they work with the overall score, not voxel by voxel. \citet{antonello2023scaling} showed that encoding performance grows logarithmically with model size and with the amount of fMRI data, and \citet{tuckute2024driving} used a GPT-based encoding model to select new sentences that drive or suppress the language network in new participants. Finally, \citet{feghhi2024what} argue against over-reliance on brain scores. Our project sits between the encoding-model line of \citeauthor{huth2016natural} and the brain-score line of \citeauthor{schrimpf2021neural}.
+
+\paragraph{Contributions per member.}
+\begin{itemize}
+  \item \textbf{Erika}: \todo{data loading, exploratory data analysis, feature extraction for the five models; reading: \citet{schrimpf2021neural}, \citet{antonello2023scaling}.}
+  \item \textbf{Maria}: \todo{problem definition and literature review, results tables and figures, report assembly; reading: \citet{huth2016natural}, \citet{kauf2024lexical}.}
+  \item \textbf{Roberta}: \todo{regression with passage-level cross-validation, permutation tests, FDR correction, model comparison; reading: \citet{feghhi2024what}, \citet{tuckute2024driving}.}
+\end{itemize}
+
+\paragraph{What we did not understand.}
+\todo{Each member: one or two honest points from the original paper or code that remain unclear (for example, the exact extrapolation of the noise ceiling).}
+
+\paragraph{What we learned and want to learn.}
+\todo{Each member: one or two sentences.}
