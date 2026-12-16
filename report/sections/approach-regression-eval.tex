@@ -1,0 +1,14 @@
+% OWNER: Roberta
+% Edit only your own section files to avoid merge conflicts.
+
+\subsection{Regression}
+\owner{Roberta}
+For every participant and voxel we fit (i) ordinary least squares, as in the original pipeline, and (ii) ridge regression with the penalty chosen by internal cross-validation. Both use 5-fold cross-validation in which all sentences of a passage stay in the same fold, to avoid the leakage described by \citet{feghhi2024what}. \todo{Roberta: training time on our machine.}
+
+\subsection{Evaluation}
+\owner{Roberta}
+\begin{enumerate}
+  \item \textbf{Brain score}: Pearson correlation between predicted and measured responses on held-out passages, median over voxels and participants, divided by the noise ceiling of the benchmark.
+  \item \textbf{Significant voxels}: a permutation test that shuffles whole passages, followed by Benjamini--Hochberg FDR correction; we report the number and location of voxels each model predicts above chance.
+\end{enumerate}
+Models are compared with a paired Wilcoxon test over participants, using the same folds for every model.
