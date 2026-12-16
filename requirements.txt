@@ -1,0 +1,9 @@
+numpy
+scipy
+pandas
+scikit-learn
+matplotlib
+torch
+transformers
+# Pereira2018 data loader (check the Brain-Score Language docs for the current install command):
+# pip install git+https://github.com/brain-score/language.git
