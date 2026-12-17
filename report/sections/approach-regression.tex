@@ -1,0 +1,7 @@
+% OWNER: Erika
+% Edit only your own section files to avoid merge conflicts.
+% What to write here: docs/PLAN_ECHIPA.md, section 5.
+
+\subsection{Regression}
+\owner{Erika}
+We use two recipes. \textbf{Reproduction}: as in neural-nlp, an ordinary least squares regression maps the features of one layer to every voxel, with 5-fold cross-validation over shuffled sentences; the two experiments are scored separately. \textbf{Ours}: we change one element at a time, replacing ordinary least squares with ridge regression and shuffled sentences with whole passages, so that all sentences of a passage stay in the same fold and cannot leak information between training and test \citep{feghhi2024what}. \todo{Erika: the ridge penalty grid and how it is chosen; the 2 $\times$ 2 design (OLS/ridge $\times$ sentence/passage split); why passage splits matter, with the drop reported by \citet{kauf2024lexical}; training time on our machine.}
