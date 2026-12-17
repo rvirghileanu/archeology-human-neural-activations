@@ -6,7 +6,7 @@ We reproduce the Pereira2018 brain-score benchmark of [Schrimpf et al. (2021)](h
 
 ## Where the code comes from
 
-- `src/features.py` and `src/reproduce.py` follow the original code of Schrimpf et al., [neural-nlp](https://github.com/mschrimpf/neural-nlp) (commit `6e1a989`, MIT license): feature extraction (`neural_nlp/models/implementations.py`) and the `PereiraEncoding` benchmark (`neural_nlp/benchmarks/neural.py`). neural-nlp needs Python 3.6/3.7, TensorFlow, Theano and packages installed from GitHub, which no longer install, so we re-implemented the same recipe with current PyTorch, Transformers and scikit-learn. We checked it against the scores published in neural-nlp's `precomputed-scores.csv` (GPT-2: 0.837 vs. 0.826; BERT-base: 0.571 vs. 0.571).
+- `src/features.py` and `src/reproduce.py` follow the original code of Schrimpf et al., [neural-nlp](https://github.com/mschrimpf/neural-nlp) (commit `6e1a989`, MIT license): feature extraction (`neural_nlp/models/implementations.py`) and the `PereiraEncoding` benchmark (`neural_nlp/benchmarks/neural.py`). neural-nlp needs Python 3.6/3.7, TensorFlow, Theano and packages installed from GitHub, which no longer install, so we re-implemented the same recipe with current PyTorch, Transformers and scikit-learn. We checked it against the scores published in neural-nlp's `precomputed-scores.csv` (GPT-2: 0.837 vs. 0.826; BERT-base: 0.571 vs. 0.571; GloVe: 0.129 vs. 0.129).
 - The Pereira2018 data file comes from [Brain-Score Language](https://github.com/brain-score/language) and the noise ceiling from neural-nlp; both are downloaded by the scripts.
 - `src/voxel_semantics.py` (ridge on whole passages, permutation test, FDR, per-voxel semantics) and `src/results.py` are ours.
 

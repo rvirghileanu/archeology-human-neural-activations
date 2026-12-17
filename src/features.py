@@ -18,10 +18,20 @@ Ce reproducem din neural-nlp (neural_nlp/models/implementations.py si benchmarks
     ln_f); BERT 'embedding' + encoder.layer.0..11.output. 13 straturi pentru fiecare.
   - Model neantrenat: aceeasi arhitectura, greutati initializate aleator (seed fix).
 
+Modele fara context (tot dupa neural-nlp):
+  - glove: glove.840B.300d (data/raw/glove/glove.840B.300d.zip), cuvinte = sentence.split()
+    fara lowercase, vectorul zero pentru cuvintele lipsa, media pe cuvinte; strat 'projection'.
+  - sentence-length: numarul de cuvinte, len(sentence.split(' ')).
+  - control (al nostru): lungimea si pozitia propozitiei in pasaj (Feghhi et al. 2024).
+  'word-position' din neural-nlp lucreaza doar la nivel de cuvant, nu se aplica pe Pereira2018.
+
 Rulare:
   python src/features.py --model gpt2
   python src/features.py --model gpt2-untrained
   python src/features.py --model bert-base-uncased
+  python src/features.py --model glove            # dupa descarcarea arhivei GloVe
+  python src/features.py --model sentence-length
+  python src/features.py --model control
 Iesire: data/features/<model>_<context>.npz cu stimulus_id, layers si X_<i> (627 x d).
 """
 import argparse
@@ -137,13 +147,80 @@ def extract(name, context="topic", seed=0, init="legacy", tag=""):
                     feats[l][r] = store[l][0, -1].numpy()
     for h in hooks:
         h.remove()
+    return save_features(f"{name}{tag}", context, stim, feats)
 
+
+def save_features(name, context, stim, feats):
+    """feats = dict strat -> matrice (627 x d), in ordinea din load_stimuli()."""
     FEATURES_DIR.mkdir(parents=True, exist_ok=True)
-    out = FEATURES_DIR / f"{name}{tag}_{context}.npz"
+    out = FEATURES_DIR / f"{name}_{context}.npz"
+    layers = list(feats)
     np.savez_compressed(out, stimulus_id=stim["stimulus_id"].to_numpy().astype("U"),
-                        layers=np.array(layers, dtype="U"), **{f"X_{i}": feats[l] for i, l in enumerate(layers)})
-    print(f"Scris {out}: {len(stim)} propozitii x {len(layers)} straturi x {model.config.hidden_size}")
+                        layers=np.array(layers, dtype="U"),
+                        **{f"X_{i}": np.asarray(feats[l], np.float32) for i, l in enumerate(layers)})
+    d = feats[layers[0]].shape[1]
+    print(f"Scris {out}: {len(stim)} propozitii x {len(layers)} straturi x {d}")
     return out
+
+
+# ---------------------------------------------------------------- GloVe si controalele
+GLOVE_ZIP = ROOT / "data" / "raw" / "glove" / "glove.840B.300d.zip"
+
+
+def glove_vectors(words, path=GLOVE_ZIP, dim=300):
+    """Citeste din arhiva doar vectorii cuvintelor cerute, fara sa dezarhiveze 5,6 GB.
+
+    La cuvintele care apar de doua ori in fisier se pastreaza prima aparitie, ca la gensim
+    (folosit de neural-nlp prin KeyedVectors).
+    """
+    import io
+    import zipfile
+    need, vecs = set(words), {}
+    with zipfile.ZipFile(path) as z:
+        with z.open(z.namelist()[0]) as f:
+            for line in io.TextIOWrapper(f, encoding="utf-8", errors="replace"):
+                word = line.split(" ", 1)[0]
+                if word in need and word not in vecs:
+                    parts = line.rstrip().split(" ")
+                    if len(parts) == dim + 1:
+                        vecs[word] = np.asarray(parts[1:], dtype=np.float32)
+    return vecs
+
+
+def glove_features(stim, path=GLOVE_ZIP):
+    """Ca Glove / KeyedVectorModel din neural-nlp: sentence.split() (fara lowercase),
+    vectorul zero pentru cuvintele lipsa (intra in medie), media pe cuvinte."""
+    sentences = stim["sentence"].tolist()
+    words = [s.split() for s in sentences]
+    vecs = glove_vectors({w for ws in words for w in ws}, path)
+    zero = np.zeros(300, np.float32)
+    X = np.stack([np.mean([vecs.get(w, zero) for w in ws], 0) for ws in words])
+    n_words = sum(len(ws) for ws in words)
+    n_oov = sum(w not in vecs for ws in words for w in ws)
+    print(f"GloVe: {n_oov} din {n_words} cuvinte lipsesc din vocabular ({n_oov / n_words:.1%}), "
+          f"{len({w for ws in words for w in ws} - set(vecs))} cuvinte distincte")
+    return {"projection": X}
+
+
+def sentence_length_features(stim):
+    """Ca SentenceLength din neural-nlp: numarul de cuvinte, len(sentence.split(' '))."""
+    return {"sentence-length": np.array([[len(s.split(" "))] for s in stim["sentence"]], float)}
+
+
+def control_features_table(stim):
+    """Varianta noastra: lungimea propozitiei si pozitia ei in pasaj (Feghhi et al. 2024)."""
+    from voxel_semantics import control_features
+    return {"length+position": control_features(stim["sentence"].tolist(), stim["passage"].to_numpy())}
+
+
+STATIC_MODELS = {"glove": glove_features, "sentence-length": sentence_length_features,
+                 "control": control_features_table}
+
+
+def extract_static(name, context="topic"):
+    """Modelele fara context: sufixul _<context> se pastreaza doar ca fisierele sa arate la fel."""
+    stim = load_stimuli()
+    return save_features(name, context, stim, STATIC_MODELS[name](stim))
 
 
 def load_features(path):
@@ -156,11 +233,15 @@ def load_features(path):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True,
-                    help="gpt2 | gpt2-untrained | bert-base-uncased | bert-base-uncased-untrained")
+                    help="gpt2 | gpt2-untrained | bert-base-uncased | bert-base-uncased-untrained | "
+                         "glove | sentence-length | control")
     ap.add_argument("--context", default="topic", choices=["topic", "passage", "none"])
     ap.add_argument("--seed", type=int, default=0, help="seed pentru modelele neantrenate")
     ap.add_argument("--init", default="legacy", choices=["legacy", "modern"],
                     help="initializarea modelelor neantrenate (legacy = ca in neural-nlp)")
     ap.add_argument("--tag", default="", help="sufix in numele fisierului, ex. -seed1")
     args = ap.parse_args()
-    extract(args.model, args.context, args.seed, args.init, args.tag)
+    if args.model in STATIC_MODELS:
+        extract_static(args.model, args.context)
+    else:
+        extract(args.model, args.context, args.seed, args.init, args.tag)
