@@ -1,0 +1,25 @@
+% OWNER: Maria
+% Edit only your own section files to avoid merge conflicts.
+% What to write here: docs/PLAN_ECHIPA.md, section 5.
+
+\subsection{Models}
+\owner{Maria}
+Each model turns a sentence into a feature vector (Table~\ref{tab:models}). We extract the features as in neural-nlp \citep{schrimpf2021neural}: each sentence is given to the model after the preceding sentences of the same topic, and its representation is the state of its last token, taken separately at every layer (the embedding layer and the 12 transformer blocks). \todo{Maria: explain in simple words why the last token is used; the untrained models are initialised as in the package version used by neural-nlp, and we report three random seeds; GloVe (840B, mean of word vectors, zero vector for unknown words); the control features.}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Feature set} & \textbf{What it tests} \\
+\midrule
+Control (length, position) & trivial features \\
+GloVe (mean of words) & semantics without context \\
+BERT-base & bidirectional context \\
+GPT-2 small (12 layers) & left-to-right context \\
+GPT-2 untrained & architecture only \\
+\bottomrule
+\end{tabular}
+\caption{The five feature sets compared.}
+\label{tab:models}
+\end{table}
