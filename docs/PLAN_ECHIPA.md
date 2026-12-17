@@ -83,8 +83,13 @@ python src/results.py --demo                     # tabele și figuri pe scoruri 
 | GPT-2 | `encoder.h.11`: **0,837 ± 0,141** | `encoder.h.11`: 0,826 ± 0,168 | r = 1,00; dif. max. 0,020 |
 | BERT-base | `encoder.layer.11.output`: **0,571 ± 0,075** | același: 0,571 ± 0,072 | r = 1,00; dif. max. 0,024 |
 | GPT-2 neantrenat | 0,496 / 0,525 / 0,516 (seed 0 / 1 / 2) | `encoder.h.5`: 0,535 ± 0,047 | r = 0,99; dif. max. 0,066 |
-| GloVe | **de făcut (Maria)** | 0,129 ± 0,054 | – |
-| Control | **de făcut (Maria)** | – (nu e precalculat pe Pereira2018) | – |
+| GloVe (840B) | `projection`: **0,129 ± 0,057** | `projection`: 0,129 ± 0,054 | un singur „strat” |
+| sentence-length | **0,177 ± 0,111** | – (nu e precalculat pe Pereira2018) | – |
+| Control: lungime + poziție în pasaj | **0,296 ± 0,206** | – (variantă a noastră) | – |
+
+La GloVe, 555 din 7.730 de cuvinte (7,2%) lipsesc din vocabular și primesc vectorul zero, ca în neural-nlp. Cele mai multe sunt cuvinte lipite de punctuație („keyboards.”), pentru că neural-nlp împarte propoziția doar după spații.
+
+**De reținut pentru raport:** cu rețeta originală (propoziții amestecate), controlul banal lungime + poziție (0,296) obține un scor mai mare decât GloVe (0,129). E exact problema descrisă de Feghhi et al. (2024) și motivul pentru care rețeta noastră împarte datele pe pasaje.
 
 Seed-urile 1 și 2 sunt în `gpt2-untrained-seed1_topic.csv` și `gpt2-untrained-seed2_topic.csv`.
 
@@ -94,7 +99,16 @@ python src/features.py --model gpt2                     # ~1,5 min, descarcă mo
 python src/features.py --model bert-base-uncased        # ~3 min
 python src/features.py --model gpt2-untrained --seed 0
 python src/features.py --model gpt2-untrained --seed 1 --tag=-seed1   # cu "=", altfel argparse
+python src/features.py --model sentence-length
+python src/features.py --model control
+python src/features.py --model glove   # cere data/raw/glove/glove.840B.300d.zip (2,18 GB), vezi mai jos
 python src/reproduce.py --features data/features/gpt2_topic.npz       # ~1,5 min per model
+```
+
+**GloVe:** arhiva oficială e și pe oglinda Hugging Face a grupului Stanford NLP (serverul nlp.stanford.edu poate să nu răspundă). Scriptul citește vectorii direct din arhivă, deci nu trebuie dezarhivată (5,6 GB):
+```bash
+mkdir -p data/raw/glove
+curl -L -o data/raw/glove/glove.840B.300d.zip https://huggingface.co/stanfordnlp/glove/resolve/main/glove.840B.300d.zip
 ```
 
 ---
@@ -108,19 +122,19 @@ Ordinea de lucru: Maria și Erika pot începe imediat, în paralel. Roberta înc
 ### Maria: GloVe, controlul, introducerea, asamblarea
 
 **Cod**, în `src/features.py` (același format `.npz`, ca `reproduce.py` să le noteze fără modificări):
-- [ ] **GloVe**, ca `Glove` / `KeyedVectorModel` din neural-nlp:
+- [x] **GloVe**, ca `Glove` / `KeyedVectorModel` din neural-nlp:
   - vectori `glove.840B.300d` (cu majuscule; ~2 GB arhivă, de pus în `data/raw/glove/`);
   - cuvintele se obțin cu `sentence.split()`, fără lowercase;
   - un cuvânt absent din vocabular primește vectorul zero (și intră în medie);
   - propoziția = media vectorilor cuvintelor; un singur „strat”, numit `projection`;
   - ieșire: `data/features/glove_topic.npz`. Contextul nu contează, dar păstrăm sufixul ca toate fișierele să arate la fel.
   - Dacă 840B e prea mare, `glove.6B.300d` (822 MB), dar atunci în raport scriem că diferă de articol.
-- [ ] **Controlul**:
+- [x] **Controlul**:
   - `sentence-length` ca în neural-nlp: `len(sentence.split(' '))`, un singur număr;
   - plus varianta noastră `length + position`: lungimea și poziția propoziției în pasaj (`control_features()` din `voxel_semantics.py`), inspirată de Feghhi et al. (2024).
   - Ieșire: `data/features/sentence-length_topic.npz` și `data/features/control_topic.npz`.
   - `word-position` din neural-nlp lucrează doar la nivel de cuvânt, deci nu se aplică pe Pereira2018.
-- [ ] Rulezi `reproduce.py` pe ele. Pentru GloVe, ținta e ~0,129.
+- [x] Rulezi `reproduce.py` pe ele. Pentru GloVe, ținta e ~0,129 (am obținut 0,129).
 - [ ] Rulezi și condiția Erikăi pe GloVe și control, după ce o termină.
 
 **Raport:** `intro.tex`, `approach-models.tex`, abstractul și autorii din `report.tex`, `conclusions.tex` (coordonare), asamblarea și trimiterea formularului. Detalii în secțiunea 5.
