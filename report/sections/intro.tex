@@ -9,7 +9,7 @@
 \citet{schrimpf2021neural} showed that the internal representations of transformer language models predict fMRI and ECoG responses in the human language network, and that models which are better at predicting the next word also predict the brain better. Their metric, the brain score, fits a linear regression from model activations to every voxel, computes a cross-validated Pearson correlation per voxel, takes the median over voxels and participants, and normalises it by a noise ceiling. The median discards two kinds of information that the pipeline already computes: \emph{where} in the language network a model predicts well, and \emph{what} content each voxel responds to, which is encoded in the regression weights. A high score is therefore compatible with very different explanations, including trivial ones: \citet{feghhi2024what} show that, with shuffled train/test splits, a feature encoding only temporal position outperforms LLMs, and that much of the score is explained by sentence length, sentence position and static word embeddings.
 
 \paragraph{Our approach in short.}
-We keep the datasets and the regression pipeline of \citet{schrimpf2021neural} and change what we ask of the results: we keep the per-voxel correlations instead of their median, read the learned weights to find which semantic content each voxel prefers, and compare GPT-2 against control features to measure what context adds. For this preliminary report we implement the foundation: data loading and exploratory analysis, five feature sets, two regressors and two evaluation methods.
+We keep the dataset and the pipeline of \citet{schrimpf2021neural} and change what we ask of the results: we keep the per-voxel correlations instead of their median, read the learned weights to find which semantic content each voxel prefers, and compare GPT-2 against control features to measure what context adds. For this preliminary report we build the foundation: we reproduce their Pereira2018 benchmark following their original code (neural-nlp), re-implemented with current packages and checked against their published scores, and then change one element at a time (the regression model and the way sentences are split into training and test data), adding the statistical tests the original evaluation lacks.
 
 \paragraph{Why this project.}
 \todo{Maria: a short, honest paragraph on why the team chose this topic.}
@@ -19,9 +19,9 @@ We keep the datasets and the regression pipeline of \citet{schrimpf2021neural} a
 
 \paragraph{Contributions per member.}
 \begin{itemize}
-  \item \textbf{Erika}: \todo{data loading, exploratory data analysis, feature extraction for the five models; reading: \citet{schrimpf2021neural}, \citet{antonello2023scaling}.}
-  \item \textbf{Maria}: \todo{problem definition and literature review, results tables and figures, report assembly; reading: \citet{huth2016natural}, \citet{kauf2024lexical}.}
-  \item \textbf{Roberta}: \todo{regression with passage-level cross-validation, permutation tests, FDR correction, model comparison; reading: \citet{feghhi2024what}, \citet{tuckute2024driving}.}
+  \item \textbf{Erika}: \todo{our recipe (ridge regression and passage-level cross-validation, compared with the original recipe), exploratory data analysis, data section; reading: \citet{schrimpf2021neural}, \citet{antonello2023scaling}.}
+  \item \textbf{Maria}: \todo{reproduction of the original benchmark following neural-nlp, GloVe and control features, problem definition and literature review, report assembly; reading: \citet{huth2016natural}, \citet{kauf2024lexical}.}
+  \item \textbf{Roberta}: \todo{permutation tests, FDR correction, Wilcoxon model comparison, results tables and figures; reading: \citet{feghhi2024what}, \citet{tuckute2024driving}.}
 \end{itemize}
 
 \paragraph{What we did not understand.}

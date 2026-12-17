@@ -15,3 +15,5 @@ report/*.fdb_latexmk
 report/*.synctex.gz
 report/report.pdf
 results/**/demo/
+# Paper PDFs (copyrighted; keep only the notes)
+docs/notes/*.pdf
