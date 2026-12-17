@@ -1,0 +1,25 @@
+% OWNER: Erika
+% Edit only your own section files to avoid merge conflicts.
+% What to write here: docs/PLAN_ECHIPA.md, section 5.
+
+\section{Approach}
+\label{section:approach}
+
+\paragraph{Code and data.}
+\owner{Erika}
+\todo{link to the git repository}. We follow the original code of \citet{schrimpf2021neural} (neural-nlp, commit 6e1a989): sentence features, regression, cross-validation, aggregation and noise ceiling follow their \texttt{PereiraEncoding} benchmark. Because neural-nlp depends on 2019--2020 packages that no longer install, we re-implemented this recipe with current versions of PyTorch, Transformers and scikit-learn, and checked it against the scores they publish in the same repository. The data file comes from Brain-Score Language and the noise ceiling from neural-nlp. The repository contains the feature extraction (\texttt{features.py}), the reproduction of the original scoring (\texttt{reproduce.py}), our variants of the regression and cross-validation (\texttt{regression.py}), the statistical tests (\texttt{evaluation.py}), the exploratory notebook and a README with the exact setup.
+
+\paragraph{Software.}
+\todo{Erika: Python 3.11 and package versions; our attempt to install the original neural-nlp code (Python 3.6/3.7, TensorFlow, Theano, packages installed from GitHub) and what failed; the S3 error of \texttt{load\_dataset} in Brain-Score Language 2.3.1 and how we download the file instead.}
+
+\subsection{Data}
+We use Pereira2018 \citep{pereira2018toward}, the only benchmark of \citet{schrimpf2021neural} with individual voxels. Participants read sentences grouped into short passages on diverse topics while fMRI was recorded. The original study has three experiments (180 concepts, 384 sentences and 243 sentences); the brain-score benchmark uses Experiments 2 and 3, i.e.\ 627 sentences in 96 + 72 passages. Voxels are restricted to the language network, identified in each participant with an independent localiser. The same data were used by \citet{schrimpf2021neural}, \citet{kauf2024lexical} and \citet{feghhi2024what}. \todo{Erika: who collected the data, scanner and preprocessing (from \citet{pereira2018toward}).}
+
+\paragraph{Exploratory data analysis.}
+\todo{Erika: all numbers below come from our notebook (\texttt{notebooks/01\_eda.ipynb}) and \texttt{--data-summary}, not from papers.}
+\begin{itemize}
+  \item number of participants per experiment, sentences per participant, voxels per participant and per region, voxels dropped because of missing values;
+  \item passages and topics, sentence length distribution;
+  \item distribution of voxel responses and consistency across participants;
+  \item correlation of responses with sentence length and position (motivation for the control features).
+\end{itemize}

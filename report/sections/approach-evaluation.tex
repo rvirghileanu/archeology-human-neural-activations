@@ -1,0 +1,11 @@
+% OWNER: Roberta
+% Edit only your own section files to avoid merge conflicts.
+% What to write here: docs/PLAN_ECHIPA.md, section 5.
+
+\subsection{Evaluation}
+\owner{Roberta}
+\begin{enumerate}
+  \item \textbf{Brain score}: Pearson correlation between predicted and measured responses on held-out sentences, averaged over folds and experiments, median over the voxels of each participant, median over participants, divided by the noise ceiling of neural-nlp \citep{schrimpf2021neural}. \todo{Roberta: explain the noise ceiling in simple words and give its value from \texttt{reproduce.py}.}
+  \item \textbf{Significant voxels}: a permutation test that shuffles whole passages, followed by Benjamini--Hochberg FDR correction; we report the number and location of voxels each model predicts above chance. \todo{Roberta: number of permutations and the smallest possible p-value.}
+\end{enumerate}
+Models are compared with a paired Wilcoxon test over participants, using the same folds for every model. \todo{Roberta: which pairs are compared; smallest possible p-value with our number of participants.}

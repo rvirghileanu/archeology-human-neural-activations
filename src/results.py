@@ -1,7 +1,11 @@
 """
-Pasul 5 (Maria): tabele si figuri pentru raport, din rezultatele evaluarii.
+Tabele si figuri pentru raport, din rezultatele evaluarii (Roberta, punctul 4 din docs/PLAN_ECHIPA.md).
 
-Contractul cu restul pipeline-ului (Roberta scrie fisierul, acest script il citeste):
+DE ACTUALIZAT: contractul s-a extins cu coloanele `recipe` (schrimpf | ours) si `split`
+(sentence | passage), iar modelele se numesc ca in neural-nlp (gpt2, bert-base-uncased,
+gpt2-untrained, glove, control, sentence-length). Vezi docs/PLAN_ECHIPA.md, sectiunea 6.
+
+Contractul initial (Roberta scrie fisierul, acest script il citeste):
   results/scores.csv, un rand per masuratoare, coloanele:
     participant  id-ul participantului (ex. "M02")
     model        control | glove | bert | gpt2 | gpt2_untrained

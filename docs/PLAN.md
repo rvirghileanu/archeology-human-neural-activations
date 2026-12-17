@@ -1,5 +1,7 @@
 # Raport preliminar: ce construim concret
 
+> **Actualizare 17.12.2026:** reproducerea urmează acum codul original neural-nlp, iar sarcinile au fost reîmpărțite. Planul curent, mediul de lucru și ce scrie fiecare în raport sunt în `docs/PLAN_ECHIPA.md`. Acest fișier rămâne ca istoric al planului inițial; tabelul „Cine ce face” de mai jos e înlocuit de `PLAN_ECHIPA.md`.
+
 **Proiect:** Can LLMs predict human neural activations?
 **Echipa:** Erika, Maria, Roberta
 **Formular de trimitere:** https://forms.gle/RDScb7Ja9EBKvMW98
