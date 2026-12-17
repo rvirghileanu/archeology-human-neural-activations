@@ -22,6 +22,11 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python src/voxel_semantics.py --demo --perm 200   # full pipeline on simulated data
 python src/results.py --demo                      # tables and figures on made-up scores
+
+# Reproduction of Schrimpf et al. (2021) on Pereira2018 (Python 3.11, CPU, a few minutes per model)
+python src/voxel_semantics.py --data-summary      # downloads Pereira2018 into data/raw/
+python src/features.py --model gpt2               # also: gpt2-untrained, bert-base-uncased
+python src/reproduce.py --features data/features/gpt2_topic.npz   # -> results/reproduction/
 cd report && latexmk -pdf report.tex              # build the report
 ```
 
