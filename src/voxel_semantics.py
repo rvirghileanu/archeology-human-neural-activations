@@ -10,9 +10,14 @@ Pasii (corespund documentului de propunere):
   5. LLM-ul: comparatie GPT-2 vs. GloVe vs. control + varianta unica explicata de GPT-2.
 
 Rulare pe date simulate (fara descarcari):   python voxel_semantics.py --demo
-Rulare pe date reale: completeaza load_pereira() si gpt2_features()/glove_features().
+Verificarea datelor reale (descarca Pereira2018 in data/raw/):  python voxel_semantics.py --data-summary
+Rulare pe date reale: completeaza extragerea trasaturilor (gpt2_features()/glove_features()).
 """
 import argparse
+import hashlib
+import urllib.request
+from pathlib import Path
+
 import numpy as np
 from sklearn.linear_model import RidgeCV
 from sklearn.model_selection import GroupKFold
@@ -24,32 +29,88 @@ ALPHAS = np.logspace(-1, 5, 13)
 
 
 # ---------------------------------------------------------------- 0. Date
-def load_pereira():
-    """Incarca Pereira2018 prin Brain-Score Language.
+PEREIRA_URL = ("https://brainscore-storage.s3.amazonaws.com/brainscore-language/"
+               "assy_Pereira2018_language.nc")
+PEREIRA_SHA1 = "f8434b4022f5b2c862f0ff2854d5b3f5f2a7fb96"  # acelasi ca in brainscore_language
+PEREIRA_PATH = Path(__file__).resolve().parent.parent / "data" / "raw" / "assy_Pereira2018_language.nc"
 
-    Verifica identificatorul exact si numele coordonatelor in documentatie
-    (brain-score-language.readthedocs.io) si cu print(assembly): de obicei exista
-    'sentence', 'stimulus_id', 'passage_label'/'passage_category' pe stimuli si
-    'subject', 'roi'/'atlas' pe neuroizi.
+
+def download_pereira(path=PEREIRA_PATH):
+    """Descarca Pereira2018 (35,6 MB) in data/raw/, daca nu exista deja, si verifica SHA1.
+
+    Nu folosim brainscore_language.load_dataset(): in versiunea 2.3.1 cererea prin boto
+    esueaza (404 / NoCredentials), desi fisierul e public pe HTTP.
+    """
+    path = Path(path)
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        print(f"Descarc {PEREIRA_URL} ...")
+        urllib.request.urlretrieve(PEREIRA_URL, path)
+    sha1 = hashlib.sha1(path.read_bytes()).hexdigest()
+    if sha1 != PEREIRA_SHA1:
+        raise ValueError(f"SHA1 gresit pentru {path} ({sha1}); sterge fisierul si reia descarcarea.")
+    return path
+
+
+def load_pereira(path=PEREIRA_PATH):
+    """Incarca Pereira2018 (Exp. 2 si 3, 627 de propozitii, 10 participanti).
 
     Returneaza un dict per participant:
-      {subject: dict(sentences, passage, topic, Y (n_prop x n_voxeli), roi)}
+      {subject: dict(sentences, passage, topic, experiment, Y (n_prop x n_voxeli), roi,
+                     n_vox_dropped)}
+
+    - passage = experiment + passage_index (168 de pasaje). NU passage_label: in Exp. 3
+      passage_label e numele temei si acopera cate 3 pasaje.
+    - Propozitiile sunt sortate in ordinea de citire (experiment, stimulus_num), deci
+      pozitia in pasaj din control_features() e corecta.
+    - Fiecare participant pastreaza doar propozitiile pe care le-a vazut (627, 384 sau 243)
+      si doar voxelii fara valori lipsa in acele propozitii.
     """
-    from brainscore_language import load_dataset  # pip install brainscore-language
-    assembly = load_dataset("Pereira2018.language")  # verifica identificatorul
-    print(assembly)  # uita-te o data la coordonate inainte sa mergi mai departe
+    from brainscore_core.supported_data_standards.brainio.assemblies import (
+        AssemblyLoader, NeuroidAssembly)
+    assembly = AssemblyLoader(cls=NeuroidAssembly, file_path=str(download_pereira(path))).load()
+
+    stim = assembly.indexes["presentation"].to_frame(index=False)
+    order = stim.sort_values(["experiment", "stimulus_num"]).index.to_numpy()
+    stim = stim.loc[order].reset_index(drop=True)
+    values = assembly.values[order]
+    passage = (stim["experiment"].astype(str) + "." + stim["passage_index"].astype(str)).to_numpy()
+
+    neur = assembly.indexes["neuroid"].to_frame(index=False)
     out = {}
-    for subj in np.unique(assembly["subject"].values):
-        a = assembly.sel(neuroid=assembly["subject"] == subj)
-        a = a.dropna("presentation", how="all")  # fiecare subiect a vazut alt subset
+    for subj in sorted(neur["subject"].astype(str).unique()):
+        cols = (neur["subject"].astype(str) == subj).to_numpy()
+        Y = values[:, cols].astype(float)
+        seen = ~np.isnan(Y).all(1)
+        Y = Y[seen]
+        # Cativa voxeli (0-42 din ~1.358) nu au date intr-unul dintre experimente:
+        # ii eliminam, ca regresia sa nu primeasca NaN.
+        vox_ok = ~np.isnan(Y).any(0)
+        Y = Y[:, vox_ok]
         out[subj] = dict(
-            sentences=list(a["sentence"].values),
-            passage=a["passage_label"].values,
-            topic=a["passage_category"].values,
-            Y=a.values.astype(float),
-            roi=a["roi"].values if "roi" in a.coords else np.array(["lang"] * a.shape[1]),
+            sentences=list(stim["sentence"][seen]),
+            passage=passage[seen],
+            topic=stim["passage_category"].to_numpy()[seen].astype(str),
+            experiment=stim["experiment"].to_numpy()[seen].astype(str),
+            Y=Y,
+            roi=neur["roi"].to_numpy()[cols].astype(str)[vox_ok],
+            n_vox_dropped=int((~vox_ok).sum()),
         )
     return out
+
+
+def summarize_pereira(data):
+    """Rezumatul datelor reale: punctul de plecare pentru EDA."""
+    print(f"{len(data)} participanti")
+    for subj, d in data.items():
+        exps = sorted(set(d["experiment"]))
+        print(f"  {subj}: {d['Y'].shape[0]} propozitii x {d['Y'].shape[1]} voxeli, "
+              f"{len(set(d['passage']))} pasaje, {len(set(d['topic']))} teme, experimente {exps}, "
+              f"{d['n_vox_dropped']} voxeli eliminati (NaN)")
+    d = max(data.values(), key=lambda d: d["Y"].shape[0])
+    rois, counts = np.unique(d["roi"], return_counts=True)
+    print("Zone (primul participant cu toate propozitiile):", dict(zip(rois, counts.tolist())))
+    print("Exemplu:", d["sentences"][0], "| pasaj", d["passage"][0], "| tema", d["topic"][0])
 
 
 def make_demo_data(seed=0, n_vox=300, d_gpt=64, d_glove=32):
@@ -248,8 +309,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--demo", action="store_true", help="ruleaza pe date simulate")
     ap.add_argument("--perm", type=int, default=100, help="numar de permutari")
+    ap.add_argument("--data-summary", action="store_true",
+                    help="descarca Pereira2018 (daca lipseste) si afiseaza structura datelor")
     args = ap.parse_args()
-    if args.demo:
+    if args.data_summary:
+        summarize_pereira(load_pereira())
+    elif args.demo:
         data, feats, vocab_info = make_demo_data()
         run(data, feats, vocab_info, args.perm)
     else:
