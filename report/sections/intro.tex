@@ -19,13 +19,15 @@ We keep the dataset and the pipeline of \citet{schrimpf2021neural} and change wh
 
 \paragraph{Contributions per member.}
 \begin{itemize}
-  \item \textbf{Erika}: \todo{our recipe (ridge regression and passage-level cross-validation, compared with the original recipe), exploratory data analysis, data section; reading: \citet{schrimpf2021neural}, \citet{antonello2023scaling}.}
+  \item \textbf{Erika}: our recipe (\texttt{regression.py}: ridge regression and cross-validation over whole passages, run in a $2\times2$ design against the original recipe for GPT-2, BERT and untrained GPT-2), the exploratory data analysis, the data and regression sections; reading: \citet{schrimpf2021neural}, \citet{antonello2023scaling}.
   \item \textbf{Maria}: \todo{reproduction of the original benchmark following neural-nlp, GloVe and control features, problem definition and literature review, report assembly; reading: \citet{huth2016natural}, \citet{kauf2024lexical}.}
   \item \textbf{Roberta}: \todo{permutation tests, FDR correction, Wilcoxon model comparison, results tables and figures; reading: \citet{feghhi2024what}, \citet{tuckute2024driving}.}
 \end{itemize}
 
 \paragraph{What we did not understand.}
 \todo{Each member: one or two honest points from the original paper or code that remain unclear (for example, the exact extrapolation of the noise ceiling).}
+\textbf{Erika}: how exactly the noise ceiling of \citet{schrimpf2021neural} is extrapolated from a few participants to infinitely many, and why this extrapolation is reliable with only five participants who did both experiments, and how \citet{antonello2023scaling} choose the ridge penalty, which their paper does not state.
 
 \paragraph{What we learned and want to learn.}
 \todo{Each member: one or two sentences.}
+\textbf{Erika}: that a high brain score can come partly from recognising the passage rather than from predicting new sentences, and that for encoding models more data per participant matters more than a larger model \citep{antonello2023scaling}; we want to learn how far ridge regression and passage-level splits change the ranking of models.
