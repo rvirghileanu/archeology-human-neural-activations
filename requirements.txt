@@ -10,3 +10,4 @@ transformers
 # by load_pereira() in src/voxel_semantics.py
 brainscore-language
 six  # missing from brainscore-core's own dependencies
+netCDF4==1.7.4  # needed by brainscore-core; 1.7.5.x has no macOS wheel and fails to build
